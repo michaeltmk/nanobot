@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  nanobot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nanobot:latest
+    container_name: nanobot
+    volumes:
+      # Mount local config directory to persist config and workspace
+      - ./.nanobot:/root/.nanobot
+    ports:
+      # Gateway default port
+      - "18790:18790"
+    command: gateway
+    restart: unless-stopped
+    environment:
+      # Optional: Set timezone
+      - TZ=UTC
+      # GitHub token for gh CLI
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      # tmux socket directory
+      - NANOBOT_TMUX_SOCKET_DIR=/tmp/nanobot-tmux-sockets
+      # Atlassian/Jira credentials for BDP Jira skills
+      - ATLASSIAN_INSTANCE_URL=${ATLASSIAN_INSTANCE_URL:-}
+      - ATLASSIAN_EMAIL=${ATLASSIAN_EMAIL:-}
+      - ATLASSIAN_API_TOKEN=${ATLASSIAN_API_TOKEN:-}
+      - ATLASSIAN_CLOUD_ID=${ATLASSIAN_CLOUD_ID:-}
+      # API keys for summarize skill (can reuse nanobot's LLM provider keys)
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - XAI_API_KEY=${XAI_API_KEY:-}
+    # Uncomment to see logs
+    # logging:
+    #   driver: "json-file"
+    #   options:
+    #     max-size: "10m"
+    #     max-file: "3"
+    networks:
+      - copilot-network
+
+  # Optional: Uncomment this service if you want to run nanobot in agent mode
+  # nanobot-agent:
+  #   build:
+  #     context: .
+  #     dockerfile: Dockerfile
+  #   image: nanobot:latest
+  #   container_name: nanobot-agent
+  #   volumes:
+  #     - ./.nanobot:/root/.nanobot
+  #   command: agent
+  #   restart: unless-stopped
+  #   stdin_open: true
+  #   tty: true
+
+
+networks:
+  copilot-network:
+    external: true
